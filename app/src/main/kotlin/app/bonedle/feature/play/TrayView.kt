@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,7 +62,7 @@ fun TrayView(
     modifier: Modifier = Modifier,
 ) {
     val left = game.unplaced
-    val description = stringResource(R.string.tray_description, left.size)
+    val description = pluralStringResource(R.plurals.tray_description, left.size, left.size)
     FlowRow(
         modifier = modifier
             .fillMaxWidth()

@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -167,7 +168,6 @@ class ReminderNotifier @Inject constructor(
 
         /** The reminder channel; created at startup so it shows in system settings early. */
         fun createChannel(context: Context) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.reminder_channel_name),
@@ -180,12 +180,12 @@ class ReminderNotifier @Inject constructor(
         fun canPost(context: Context): Boolean {
             val manager = NotificationManagerCompat.from(context)
             if (!manager.areNotificationsEnabled()) return false
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
             val channel = manager.getNotificationChannel(CHANNEL_ID) ?: return true
             return channel.importance != NotificationManager.IMPORTANCE_NONE
         }
 
         /** Android 13+ needs the runtime permission before the first notification. */
+        @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
         fun needsPermission(context: Context): Boolean =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

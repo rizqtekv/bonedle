@@ -3,7 +3,6 @@ package app.bonedle.ui.growth
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,7 +29,7 @@ fun rememberNotificationPermission(onResult: (granted: Boolean) -> Unit): () -> 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { callback(it) }
     return remember(launcher, context) {
         {
-            if (ReminderNotifier.needsPermission(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ReminderNotifier.needsPermission(context)) {
                 launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
                 callback(true)
@@ -41,11 +40,7 @@ fun rememberNotificationPermission(onResult: (granted: Boolean) -> Unit): () -> 
 
 /** Opens Bonedle's notification settings, for a player who blocked notifications earlier. */
 fun openNotificationSettings(context: Context) {
-    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    } else {
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
-    }
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
     context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 

@@ -2,7 +2,6 @@ package app.bonedle.feature.settings
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.text.format.DateFormat
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
@@ -36,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -277,7 +277,7 @@ private fun SettingsContent(settings: Settings, actions: SettingsActions, extras
                 NavigationRow(stringResource(R.string.settings_how_to_play), actions.howToPlay, icon = BonedleIcons.Help)
                 NavigationRow(
                     stringResource(R.string.settings_privacy),
-                    { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Links.PRIVACY_POLICY))) },
+                    { context.startActivity(Intent(Intent.ACTION_VIEW, Links.PRIVACY_POLICY.toUri())) },
                     icon = BonedleIcons.Shield,
                 )
                 if (extras.privacyChoices) {

@@ -235,6 +235,8 @@ dependencies {
     implementation(libs.ump)
     implementation(libs.billing.ktx)
     implementation(libs.androidx.lifecycle.process)
+    // The ads SDK depends on a 2021 WorkManager; use a current one.
+    implementation(libs.androidx.work.runtime)
 
     val composeBom = platform(libs.androidx.compose.bom)
     implementation(composeBom)

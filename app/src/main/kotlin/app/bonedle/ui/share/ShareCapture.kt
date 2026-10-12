@@ -3,7 +3,6 @@ package app.bonedle.ui.share
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -53,7 +52,7 @@ class ShareCardCapture internal constructor(internal val layer: GraphicsLayer) {
         return withContext(Dispatchers.IO) {
             runCatching {
                 // Hardware bitmaps cannot be encoded directly.
-                val software = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
+                val software = if (bitmap.config == Bitmap.Config.HARDWARE) {
                     bitmap.copy(Bitmap.Config.ARGB_8888, false)
                 } else {
                     bitmap

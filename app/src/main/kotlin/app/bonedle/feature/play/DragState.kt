@@ -2,6 +2,7 @@ package app.bonedle.feature.play
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -19,9 +20,9 @@ class DragState {
         private set
     var horizontal by mutableStateOf(true)
         private set
-    var lead by mutableStateOf(0)
+    var lead by mutableIntStateOf(0)
         private set
-    var trail by mutableStateOf(0)
+    var trail by mutableIntStateOf(0)
         private set
     var pointer by mutableStateOf(Offset.Zero)
     var grab by mutableStateOf(Offset.Zero)
