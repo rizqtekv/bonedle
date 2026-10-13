@@ -6,6 +6,9 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 /** A `-Pbonedle.<name>=` build property, or [default]. */
 fun buildProperty(name: String, default: String = ""): String = providers.gradleProperty("bonedle.$name").getOrElse(default)
 
+/** The app's Play Store package name. Never change it after the first upload. */
+val PLAY_PACKAGE = "com.rizqtek.bonedle"
+
 // The website (gradle.properties `bonedle.siteUrl`): challenge links, App Links and the privacy
 // policy (spec 8.2). Host and optional path, e.g. https://rizqtekv.github.io/bonedle.
 val siteUrl = URI(buildProperty("siteUrl").trimEnd('/')).also {
@@ -46,11 +49,13 @@ plugins {
 }
 
 android {
+    // Kotlin packages stay app.bonedle; the Play package (permanent once uploaded) is the
+    // publisher's: com.rizqtek.bonedle.
     namespace = "app.bonedle"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "app.bonedle"
+        applicationId = PLAY_PACKAGE
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
@@ -94,10 +99,17 @@ android {
 
     buildTypes {
         getByName("debug") {
+            // A separate app, so a debug build installs next to the Play build.
+            applicationIdSuffix = ".debug"
             buildConfigField("boolean", "ADS_ENABLED", "true")
             testAdUnits.forEach { (name, id) -> buildConfigField("String", name, "\"$id\"") }
         }
         getByName("release") {
+            // R8: shrinks and optimises code, drops unused resources. The bundle carries the
+            // mapping file, so Play shows readable stack traces.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("boolean", "ADS_ENABLED", admobConfigured.toString())
             admobUnits.forEach { (name, id) -> buildConfigField("String", name, "\"$id\"") }
             if (signingStore.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
@@ -158,7 +170,7 @@ tasks.register("writeAssetLinks") {
     description = "Writes web/root-site/.well-known/assetlinks.json for the given signing certificates."
     group = "distribution"
     val fingerprints = buildProperty("certSha256")
-    val packageName = "app.bonedle"
+    val packageName = PLAY_PACKAGE
     val target = rootProject.layout.projectDirectory.file("web/root-site/.well-known/assetlinks.json")
     outputs.file(target)
     doLast {

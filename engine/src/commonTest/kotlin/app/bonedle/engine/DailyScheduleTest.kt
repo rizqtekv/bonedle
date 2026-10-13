@@ -47,19 +47,22 @@ class DailyScheduleTest {
     @Test
     fun numbersCountFromLaunchDay() {
         assertEquals(1, DailySchedule.numberOn(DailySchedule.LAUNCH_DATE))
-        assertEquals(142, DailySchedule.numberOn(CalendarDate(2027, 3, 23)))
+        assertEquals(142, DailySchedule.numberOn(CalendarDate(2027, 3, 2)))
         assertEquals(1, DailySchedule.numberOn(CalendarDate(2026, 1, 1)))
-        assertEquals(CalendarDate(2027, 3, 23), DailySchedule.dateOf(142))
+        assertEquals(CalendarDate(2027, 3, 2), DailySchedule.dateOf(142))
         for (n in 1..800) assertEquals(n, DailySchedule.numberOn(DailySchedule.dateOf(n)))
         assertFailsWith<IllegalArgumentException> { DailySchedule.dateOf(0) }
     }
 
-    /** Pinned: changing any of these silently changes every player's daily board. */
+    /**
+     * Pinned: changing any of these silently changes every player's daily board. Re-pinned on
+     * 2026-10-13 when the launch moved to 2026-10-12 for closed testing.
+     */
     @Test
     fun seedsArePinned() {
-        assertEquals(2083090342350878992L, DailySchedule.seedFor(1, Difficulty.EASY))
-        assertEquals(6106246632845884829L, DailySchedule.seedFor(1, Difficulty.MEDIUM))
-        assertEquals(4914931437954242658L, DailySchedule.seedFor(142, Difficulty.HARD))
+        assertEquals(7929314551063470227L, DailySchedule.seedFor(1, Difficulty.EASY))
+        assertEquals(2209004731955791235L, DailySchedule.seedFor(1, Difficulty.MEDIUM))
+        assertEquals(5589067335483302392L, DailySchedule.seedFor(142, Difficulty.HARD))
     }
 
     @Test

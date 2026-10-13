@@ -13,7 +13,7 @@ import app.bonedle.engine.random.SplitMix64
  */
 object DailySchedule {
     /** Launch day, Bonedle #1. Change before release if the launch date moves. */
-    val LAUNCH_DATE: CalendarDate = CalendarDate(2026, 11, 2)
+    val LAUNCH_DATE: CalendarDate = CalendarDate(2026, 10, 12)
 
     /** Salt mixed into daily seeds. Changing it changes every daily board. */
     const val APP_SALT: String = "bonedle.daily.v1.3f9a61c2"

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rizqtek.bonedle",
+      "sha256_cert_fingerprints": [
+        "7C:AB:7B:DC:FD:D7:B6:5A:53:6A:EA:1B:5E:3D:C8:28:62:9F:86:8D:EC:7E:5A:EB:68:37:DB:54:0E:B6:82:33"
+      ]
+    }
+  }
+]
