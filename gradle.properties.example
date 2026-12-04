@@ -1,0 +1,37 @@
+# Copy local-only values to ~/.gradle/gradle.properties (never commit real keys or passwords).
+#
+# REQUIRED (already set in committed gradle.properties):
+#   bonedle.siteUrl=https://rizqtekv.github.io/bonedle
+#
+# EVERYTHING BELOW IS OPTIONAL.
+# Fresh clones build, run tests, and assemble debug/unsigned release artifacts with none of these set.
+
+# --- Firebase Analytics & Crashlytics (optional; disabled when blank) ---
+# bonedle.firebase.appId=1:000000000000:android:0000000000000000000000
+# bonedle.firebase.apiKey=replace-with-firebase-web-api-key
+# bonedle.firebase.projectId=replace-with-firebase-project-id
+# bonedle.firebase.senderId=000000000000
+
+# --- AdMob (optional; debug builds always use Google test ads; release disables ads if incomplete) ---
+# bonedle.admob.appId=ca-app-pub-0000000000000000~0000000000
+# bonedle.admob.rewardedHint=ca-app-pub-0000000000000000/0000000001
+# bonedle.admob.rewardedFreeze=ca-app-pub-0000000000000000/0000000002
+# bonedle.admob.interstitial=ca-app-pub-0000000000000000/0000000003
+# bonedle.admob.publisherId=pub-0000000000000000
+
+# --- Google Play Billing signature verification (optional; Base64 RSA public key) ---
+# bonedle.billing.publicKey=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A...
+
+# --- Release APK / AAB signing (optional; required only for signed release artifacts) ---
+# bonedle.signing.storeFile=/absolute/path/to/bonedle-upload.jks
+# bonedle.signing.storePassword=replace-with-keystore-password
+# bonedle.signing.keyAlias=upload
+# bonedle.signing.keyPassword=replace-with-key-password
+
+# --- App Link certificate verification (required only for :app:writeAssetLinks) ---
+# bonedle.certSha256=AA:BB:CC:...
+
+# --- Debug-only flags ---
+# bonedle.ads.debugNow=false
+# bonedle.ump.debugEea=false
+# bonedle.ump.testDevice=
