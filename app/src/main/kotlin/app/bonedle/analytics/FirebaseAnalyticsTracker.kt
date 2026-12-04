@@ -2,7 +2,6 @@ package app.bonedle.analytics
 
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import app.bonedle.BuildConfig
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -10,6 +9,7 @@ import com.google.firebase.analytics.FirebaseAnalytics
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import timber.log.Timber
 
 /**
  * Starts Firebase from the keys baked into the build (`-Pbonedle.firebase.*`). A build without
@@ -46,7 +46,7 @@ class FirebaseAnalyticsTracker @Inject constructor(@ApplicationContext context: 
     override fun log(event: AnalyticsEvent) {
         val target = firebase
         if (target == null) {
-            if (BuildConfig.DEBUG) Log.d(TAG, "${event.name} ${event.params}")
+            if (BuildConfig.DEBUG) Timber.tag(TAG).d("%s %s", event.name, event.params)
             return
         }
         val bundle = Bundle()
@@ -61,7 +61,8 @@ class FirebaseAnalyticsTracker @Inject constructor(@ApplicationContext context: 
     }
 
     override fun setUserProperty(name: String, value: String) {
-        firebase?.setUserProperty(name, value) ?: run { if (BuildConfig.DEBUG) Log.d(TAG, "user property $name=$value") }
+        firebase?.setUserProperty(name, value)
+            ?: run { if (BuildConfig.DEBUG) Timber.tag(TAG).d("user property %s=%s", name, value) }
     }
 
     private companion object {

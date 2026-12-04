@@ -25,6 +25,8 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -37,8 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
+import timber.log.Timber
 
 /** What screens may ask of ads. [NoAds] in tests and previews. */
 interface Ads {
@@ -117,7 +118,11 @@ class AdsController @Inject constructor(
         scope.launch {
             entitlements.plus.distinctUntilChanged().collect { plus ->
                 withContext(Dispatchers.Main) {
-                    if (plus) interstitial = null else if (initialized) loadInterstitial()
+                    if (plus) {
+                        interstitial = null
+                    } else if (initialized) {
+                        loadInterstitial()
+                    }
                 }
             }
         }
@@ -161,6 +166,7 @@ class AdsController @Inject constructor(
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     loading -= placement
+                    Timber.w("Rewarded ad load failed (%s): code=%d %s", placement.code, error.code, error.message)
                     retry(attempt) { loadRewarded(placement, attempt + 1) }
                 }
             },
@@ -181,6 +187,7 @@ class AdsController @Inject constructor(
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     loading -= AdPlacement.BETWEEN_UNLIMITED
+                    Timber.w("Interstitial ad load failed: code=%d %s", error.code, error.message)
                     retry(attempt) { loadInterstitial(attempt + 1) }
                 }
             },
@@ -218,6 +225,7 @@ class AdsController @Inject constructor(
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                Timber.w("Rewarded ad show failed (%s): code=%d %s", placement.code, error.code, error.message)
                 onClosed()
                 loadRewarded(placement)
             }
@@ -248,6 +256,7 @@ class AdsController @Inject constructor(
                 }
 
                 override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                    Timber.w("Interstitial ad show failed: code=%d %s", error.code, error.message)
                     onContinue()
                     loadInterstitial()
                 }

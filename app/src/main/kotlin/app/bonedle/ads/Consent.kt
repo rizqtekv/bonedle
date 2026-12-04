@@ -8,11 +8,12 @@ import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import javax.inject.Inject
-import javax.inject.Singleton
+import timber.log.Timber
 
 /**
  * Google's User Messaging Platform (spec 9): where consent is required (EEA, UK, Switzerland,
@@ -43,8 +44,16 @@ class ConsentManager @Inject constructor(@ApplicationContext private val context
         info.requestConsentInfoUpdate(
             activity,
             params,
-            { UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { refresh() } },
-            { refresh() },
+            {
+                UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { err ->
+                    if (err != null) Timber.w("UMP consent form closed with error code=%d %s", err.errorCode, err.message)
+                    refresh()
+                }
+            },
+            { err ->
+                Timber.w("UMP consent info update failed: code=%d %s", err.errorCode, err.message)
+                refresh()
+            },
         )
     }
 

@@ -6,6 +6,14 @@ import app.bonedle.analytics.Analytics
 import app.bonedle.analytics.Events
 import app.bonedle.data.settings.EntitlementRepository
 import app.bonedle.di.ApplicationScope
+import app.bonedle.diagnostics.ErrorReporter
+import app.bonedle.diagnostics.NoOpErrorReporter
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,12 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.security.KeyFactory
-import java.security.Signature
-import java.security.spec.X509EncodedKeySpec
-import java.util.Base64
-import javax.inject.Inject
-import javax.inject.Singleton
+import timber.log.Timber
 
 /** Bonedle Plus as the screens see it. */
 data class PlusState(
@@ -46,11 +49,14 @@ object PurchaseSignature {
         if (signature.isBlank()) return false
         return runCatching {
             val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(Base64.getDecoder().decode(publicKeyBase64.trim())))
+            // Google Play In-app Billing RSA signatures use SHA1withRSA per Play Billing licensing spec.
             Signature.getInstance("SHA1withRSA").run {
                 initVerify(key)
                 update(signedData.toByteArray(Charsets.UTF_8))
                 verify(Base64.getDecoder().decode(signature))
             }
+        }.onFailure { err ->
+            Timber.w(err, "Purchase signature verification threw an exception")
         }.getOrDefault(false)
     }
 }
@@ -68,7 +74,15 @@ class BillingRepository @Inject constructor(
     private val entitlements: EntitlementRepository,
     private val analytics: Analytics,
     @ApplicationScope private val scope: CoroutineScope,
+    private val errorReporter: ErrorReporter,
 ) {
+    constructor(
+        play: PlayBilling,
+        entitlements: EntitlementRepository,
+        analytics: Analytics,
+        scope: CoroutineScope,
+    ) : this(play, entitlements, analytics, scope, NoOpErrorReporter)
+
     private val publicKey: String = BuildConfig.BILLING_PUBLIC_KEY
     private val _state = MutableStateFlow(PlusState())
 
@@ -81,6 +95,8 @@ class BillingRepository @Inject constructor(
     /** Connects, applies what the player owns and loads the price. Call at launch and on "Restore". */
     suspend fun refresh(): RestoreResult {
         if (!play.connect()) {
+            Timber.w("Play Billing unavailable during refresh")
+            errorReporter.logBreadcrumb("billing_unavailable")
             _state.update { it.copy(unavailable = it.offer == null) }
             return RestoreResult.UNAVAILABLE
         }
@@ -116,14 +132,31 @@ class BillingRepository @Inject constructor(
                 if (event.purchases.isEmpty()) refresh()
             }
             PurchaseEvent.Canceled -> _state.update { it.copy(failed = false) }
-            PurchaseEvent.Failed -> _state.update { it.copy(failed = true) }
+            PurchaseEvent.Failed -> {
+                Timber.w("Play Billing reported purchase flow failure")
+                errorReporter.logBreadcrumb("billing_purchase_failed")
+                _state.update { it.copy(failed = true) }
+            }
         }
     }
 
     private suspend fun apply(purchases: List<PlayPurchase>, revokeIfMissing: Boolean) {
-        val plus = purchases.filter { PLUS_PRODUCT_ID in it.products && PurchaseSignature.verify(publicKey, it.originalJson, it.signature) }
+        val verified = purchases.filter { p ->
+            val ok = PurchaseSignature.verify(publicKey, p.originalJson, p.signature)
+            if (!ok && PLUS_PRODUCT_ID in p.products) {
+                Timber.w("Rejected purchase with invalid signature")
+                errorReporter.logBreadcrumb("billing_invalid_signature")
+            }
+            ok
+        }
+        val plus = verified.filter { PLUS_PRODUCT_ID in it.products }
         val owned = plus.filter { it.state == PurchaseState.PURCHASED }
-        owned.filter { !it.acknowledged }.forEach { play.acknowledge(it.token) }
+        owned.filter { !it.acknowledged }.forEach { p ->
+            if (!play.acknowledge(p.token)) {
+                Timber.w("Failed to acknowledge Bonedle Plus purchase")
+                errorReporter.logBreadcrumb("billing_ack_failed")
+            }
+        }
         when {
             owned.isNotEmpty() -> entitlements.setPlus(true)
             revokeIfMissing && plus.none { it.state == PurchaseState.PENDING } -> entitlements.setPlus(false)

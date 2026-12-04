@@ -22,6 +22,7 @@ import app.bonedle.data.db.GameDao
 import app.bonedle.data.game.Progress
 import app.bonedle.data.settings.SettingsRepository
 import app.bonedle.di.ApplicationScope
+import app.bonedle.diagnostics.ErrorReporter
 import app.bonedle.engine.daily.DailySchedule
 import app.bonedle.ui.theme.DarkColors
 import dagger.hilt.EntryPoint
@@ -29,15 +30,16 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Arms the one daily reminder (spec 8.5) with an inexact alarm in a short window, which needs
@@ -201,6 +203,8 @@ class ReminderReceiver : BroadcastReceiver() {
 
         fun notifier(): ReminderNotifier
 
+        fun errorReporter(): ErrorReporter
+
         @ApplicationScope
         fun scope(): CoroutineScope
     }
@@ -212,6 +216,9 @@ class ReminderReceiver : BroadcastReceiver() {
             try {
                 if (intent.action == ReminderScheduler.ACTION_REMIND && deps.controller().isEnabled()) deps.notifier().remindIfDue()
                 deps.controller().rearm()
+            } catch (err: Exception) {
+                Timber.e(err, "ReminderReceiver failed for action=%s", intent.action)
+                deps.errorReporter().recordException(err, "ReminderReceiver.onReceive")
             } finally {
                 result.finish()
             }
