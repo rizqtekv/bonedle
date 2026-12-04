@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -134,16 +133,82 @@ fun PlayScreen(
     drag: DragState = remember { DragState() },
 ) {
     val colors = BonedleTheme.colors
-    val motionSpec = BonedleTheme.motion
-    val haptics = rememberHaptics(state.haptics)
-    val soundOn by rememberUpdatedState(state.sound)
-    val solvedNow by rememberUpdatedState(onSolved)
     val isTutorial = state.tutorialStep != null
     var showTutorialDone by remember { mutableStateOf(state.tutorialDone) }
+    PlayEffectsObserver(
+        effects = effects,
+        completion = state.completion,
+        hapticsEnabled = state.haptics,
+        soundEnabled = state.sound,
+        isTutorial = isTutorial,
+        sounds = sounds,
+        motion = motion,
+        onSolved = onSolved,
+        onTutorialDone = { showTutorialDone = true },
+    )
+    BackHandler(enabled = state.legendOpen || state.confirmRestart || state.hint != null) {
+        when {
+            state.legendOpen -> onIntent(PlayIntent.CloseLegend)
+            state.confirmRestart -> onIntent(PlayIntent.CancelRestart)
+            else -> onIntent(PlayIntent.DismissHint)
+        }
+    }
+
+    val backdrop = rememberGlassBackdrop()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(colors.bgBase),
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .glassBackdropSource(backdrop, colors.bgBase),
+        ) {
+            PlayTopBar(state, onBack, onSkipTutorial)
+            state.tutorialStep?.let { LessonBanner(it) }
+            PlayBoardSection(state, drag, motion, onIntent, Modifier.weight(1f))
+        }
+        ProvideGlassBackdrop(backdrop) {
+            if (state.game != null && !state.solved) {
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    HintPanel(state, onIntent, onWatchAd = rememberExtraHintAd(state, onIntent), onPlus = onPlus)
+                    PlayToolbar(state, onIntent)
+                }
+            }
+            RuleLegendSheet(state, onIntent)
+            RestartDialog(state.confirmRestart, onIntent)
+            if (isTutorial) TutorialStepPanel(state, showTutorialDone, onTutorialNext)
+        }
+        DragGhost(drag)
+    }
+}
+
+@Composable
+private fun PlayEffectsObserver(
+    effects: Flow<PlayEffect>,
+    completion: Completion?,
+    hapticsEnabled: Boolean,
+    soundEnabled: Boolean,
+    isTutorial: Boolean,
+    sounds: SoundEffects?,
+    motion: BoardMotion,
+    onSolved: () -> Unit,
+    onTutorialDone: () -> Unit,
+) {
+    val motionSpec = BonedleTheme.motion
+    val haptics = rememberHaptics(hapticsEnabled)
+    val soundOn by rememberUpdatedState(soundEnabled)
+    val solvedNow by rememberUpdatedState(onSolved)
     fun play(sound: Sound) {
         if (soundOn) sounds?.play(sound)
     }
-
     LaunchedEffect(effects) {
         effects.collect { effect ->
             when (effect) {
@@ -180,118 +245,87 @@ fun PlayScreen(
                         motion.sweep.snapTo(0f)
                         motion.sweep.animateTo(1f, motionSpec.solvedSweep())
                         motion.sweep.snapTo(0f)
-                        if (isTutorial) showTutorialDone = true else solvedNow()
+                        if (isTutorial) onTutorialDone() else solvedNow()
                     }
                 }
             }
         }
     }
-    LaunchedEffect(state.completion) {
+    LaunchedEffect(completion) {
         // A board opened already solved goes straight to its result.
-        if (state.completion != null && motion.sweep.value == 0f) {
+        if (completion != null && motion.sweep.value == 0f) {
             delay(BonedleMotion.MICRO.toLong())
             if (motion.sweep.value == 0f) solvedNow()
         }
     }
-    BackHandler(enabled = state.legendOpen || state.confirmRestart || state.hint != null) {
-        when {
-            state.legendOpen -> onIntent(PlayIntent.CloseLegend)
-            state.confirmRestart -> onIntent(PlayIntent.CancelRestart)
-            else -> onIntent(PlayIntent.DismissHint)
-        }
-    }
+}
 
-    val backdrop = rememberGlassBackdrop()
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(colors.bgBase),
-    ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .glassBackdropSource(backdrop, colors.bgBase),
-        ) {
-            PlayTopBar(state, onBack, onSkipTutorial)
-            state.tutorialStep?.let { LessonBanner(it) }
-            val game = state.game
-            when {
-                state.loading -> Message(stringResource(R.string.play_loading), Modifier.weight(1f))
-                state.failed || game == null -> {
-                    Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(stringResource(R.string.play_failed), style = BonedleTheme.typography.body, color = colors.textPrimary)
-                        Spacer(Modifier.height(Spacing.lg))
-                        BonedleButton(stringResource(R.string.action_retry), onClick = { onIntent(PlayIntent.Retry) })
-                    }
-                }
-                else -> {
-                    val interactive = !state.solved
-                    BoxWithConstraints(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .padding(horizontal = Spacing.screen, vertical = Spacing.sm),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val density = LocalDensity.current
-                        val board = game.puzzle.board
-                        val geometry = remember(board, maxWidth, maxHeight, density) {
-                            with(density) {
-                                val pad = BoardPadding.toPx()
-                                val cell = minOf((maxWidth.toPx() - pad * 2) / board.cols, (maxHeight.toPx() - pad * 2) / board.rows, MaxCell.toPx())
-                                BoardGeometry(board, cell, pad)
-                            }
-                        }
-                        BoardView(
-                            game = game,
-                            geometry = geometry,
-                            drag = drag,
-                            motion = motion,
-                            highlight = hintHighlight(state.hint, game.puzzle),
-                            interactive = interactive,
-                            onTapCell = { onIntent(PlayIntent.TapCell(it)) },
-                            onDrop = onIntent,
-                            onChipTap = { onIntent(PlayIntent.OpenLegend(it)) },
-                            onReturnToTray = { onIntent(PlayIntent.ReturnToTray(it)) },
-                        )
-                    }
-                    TrayView(
-                        game = game,
-                        poses = state.poses,
-                        selected = state.selected,
-                        drag = drag,
-                        motion = motion,
-                        interactive = interactive,
-                        onSelect = { onIntent(PlayIntent.SelectTray(it)) },
-                        onDrop = onIntent,
-                        modifier = Modifier.padding(horizontal = Spacing.screen),
-                    )
-                    Spacer(
-                        Modifier
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .height(ToolbarSpace),
-                    )
-                }
+@Composable
+private fun PlayBoardSection(
+    state: PlayUiState,
+    drag: DragState,
+    motion: BoardMotion,
+    onIntent: (PlayIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = BonedleTheme.colors
+    val game = state.game
+    when {
+        state.loading -> Message(stringResource(R.string.play_loading), modifier)
+        state.failed || game == null -> {
+            Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text(stringResource(R.string.play_failed), style = BonedleTheme.typography.body, color = colors.textPrimary)
+                Spacer(Modifier.height(Spacing.lg))
+                BonedleButton(stringResource(R.string.action_retry), onClick = { onIntent(PlayIntent.Retry) })
             }
         }
-        ProvideGlassBackdrop(backdrop) {
-            if (state.game != null && !state.solved) {
-                Column(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    HintPanel(state, onIntent, onWatchAd = rememberExtraHintAd(state, onIntent), onPlus = onPlus)
-                    PlayToolbar(state, onIntent)
+        else -> {
+            val interactive = !state.solved
+            BoxWithConstraints(
+                modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.screen, vertical = Spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                val density = LocalDensity.current
+                val board = game.puzzle.board
+                val geometry = remember(board, maxWidth, maxHeight, density) {
+                    with(density) {
+                        val pad = BoardPadding.toPx()
+                        val cell = minOf((maxWidth.toPx() - pad * 2) / board.cols, (maxHeight.toPx() - pad * 2) / board.rows, MaxCell.toPx())
+                        BoardGeometry(board, cell, pad)
+                    }
                 }
+                BoardView(
+                    game = game,
+                    geometry = geometry,
+                    drag = drag,
+                    motion = motion,
+                    highlight = hintHighlight(state.hint, game.puzzle),
+                    interactive = interactive,
+                    onTapCell = { onIntent(PlayIntent.TapCell(it)) },
+                    onDrop = onIntent,
+                    onChipTap = { onIntent(PlayIntent.OpenLegend(it)) },
+                    onReturnToTray = { onIntent(PlayIntent.ReturnToTray(it)) },
+                )
             }
-            RuleLegendSheet(state, onIntent)
-            RestartDialog(state.confirmRestart, onIntent)
-            if (isTutorial) TutorialStepPanel(state, showTutorialDone, onTutorialNext)
+            TrayView(
+                game = game,
+                poses = state.poses,
+                selected = state.selected,
+                drag = drag,
+                motion = motion,
+                interactive = interactive,
+                onSelect = { onIntent(PlayIntent.SelectTray(it)) },
+                onDrop = onIntent,
+                modifier = Modifier.padding(horizontal = Spacing.screen),
+            )
+            Spacer(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .height(ToolbarSpace),
+            )
         }
-        DragGhost(drag)
     }
 }
 
@@ -344,7 +378,10 @@ private fun PlayToolbar(state: PlayUiState, onIntent: (PlayIntent) -> Unit) {
         add(BarItem(BonedleIcons.Undo, stringResource(R.string.toolbar_undo), enabled = state.canUndo) to PlayIntent.Undo)
         add(BarItem(BonedleIcons.Rotate, stringResource(R.string.toolbar_rotate), enabled = state.selected != null || state.lastPlaced != null) to PlayIntent.Rotate)
         // Tutorial boards teach placement only; hints start on real boards.
-        if (state.tutorialStep == null) add(BarItem(BonedleIcons.Hint, stringResource(R.string.toolbar_hint), badge = if (state.plus) stringResource(R.string.hints_unlimited_badge) else state.freeHintsLeft.toString()) to PlayIntent.Hint)
+        if (state.tutorialStep == null) {
+            val badge = if (state.plus) stringResource(R.string.hints_unlimited_badge) else state.freeHintsLeft.toString()
+            add(BarItem(BonedleIcons.Hint, stringResource(R.string.toolbar_hint), badge = badge) to PlayIntent.Hint)
+        }
         add(BarItem(BonedleIcons.Restart, stringResource(R.string.toolbar_restart), enabled = state.game?.placements?.isNotEmpty() == true) to PlayIntent.RequestRestart)
     }
     GlassToolbar(
@@ -427,4 +464,3 @@ private fun rememberExtraHintAd(state: PlayUiState, onIntent: (PlayIntent) -> Un
     if (!offered || activity == null) return null
     return { ads.showRewarded(activity, AdPlacement.EXTRA_HINT, onReward = { onIntent(PlayIntent.GrantExtraHint) }) }
 }
-

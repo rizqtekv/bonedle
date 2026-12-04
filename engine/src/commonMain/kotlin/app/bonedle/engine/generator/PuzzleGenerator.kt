@@ -342,7 +342,11 @@ object PuzzleGenerator {
                     val d = board.neighbor(c, dir)
                     if (d < 0 || partner[c] == d) continue
                     val diff = values[c] - values[d]
-                    if (diff == 0) score += 3 else if (diff == 1 || diff == -1) score += 1
+                    if (diff == 0) {
+                        score += 3
+                    } else if (diff == 1 || diff == -1) {
+                        score += 1
+                    }
                 }
             }
             return score

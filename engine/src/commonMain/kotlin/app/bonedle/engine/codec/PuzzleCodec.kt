@@ -13,7 +13,7 @@ import app.bonedle.engine.model.Technique
 import kotlin.io.encoding.Base64
 
 /** Thrown when bytes or text cannot be decoded into a valid puzzle. */
-class PuzzleFormatException(message: String) : IllegalArgumentException(message)
+class PuzzleFormatException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
 
 /**
  * Canonical binary encoding of a [Puzzle]. Encoding is deterministic, so equal puzzles always
@@ -124,9 +124,9 @@ object PuzzleCodec {
         } catch (e: PuzzleFormatException) {
             throw e
         } catch (e: IllegalArgumentException) {
-            throw PuzzleFormatException(e.message ?: "invalid puzzle")
+            throw PuzzleFormatException(e.message ?: "invalid puzzle", e)
         } catch (e: IndexOutOfBoundsException) {
-            throw PuzzleFormatException("truncated data")
+            throw PuzzleFormatException("truncated data", e)
         }
     }
 
@@ -138,7 +138,7 @@ object PuzzleCodec {
         val bytes = try {
             base64.decode(text)
         } catch (e: IllegalArgumentException) {
-            throw PuzzleFormatException("not base64url: ${e.message}")
+            throw PuzzleFormatException("not base64url: ${e.message}", e)
         }
         return decode(bytes)
     }

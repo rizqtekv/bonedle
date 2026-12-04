@@ -38,6 +38,8 @@ object BonedleIcons {
     val Timer = icon("timer", "M12 13V9.5M10 3H14", circle(12f, 13f, 7f))
     val Check = icon("check", "M5 12.5L10 17.5L19 7")
     val Lock = icon("lock", "M7 11H17A2 2 0 0 1 19 13V18A2 2 0 0 1 17 20H7A2 2 0 0 1 5 18V13A2 2 0 0 1 7 11ZM8 11V8A4 4 0 0 1 16 8V11")
+
+    @Suppress("MaxLineLength")
     val Flame = icon(
         "flame",
         "M12 21C8.5 21 6.5 18.5 6.5 15.5C6.5 11.5 10 10 10.5 4.5C13.5 7 17.5 10.5 17.5 15.5C17.5 18.5 15.5 21 12 21ZM12 21C10.6 21 9.8 20 9.8 18.7C9.8 17 11.2 16.3 11.5 14.2C12.8 15.3 14.2 16.6 14.2 18.7C14.2 20 13.4 21 12 21Z",

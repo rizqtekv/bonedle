@@ -8,10 +8,10 @@ import app.bonedle.data.db.StreakFreezeEntity
 import app.bonedle.engine.daily.CalendarDate
 import app.bonedle.engine.daily.DailySchedule
 import app.bonedle.engine.daily.Streaks
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 /** Where a board stands for the player. */
 sealed interface BoardStatus {

@@ -1,13 +1,13 @@
 package app.bonedle.domain
 
 import app.bonedle.notifications.ReminderScheduler
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 class GrowthTest {
     @Test

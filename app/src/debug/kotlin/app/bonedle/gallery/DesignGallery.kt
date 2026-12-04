@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -61,7 +60,6 @@ import app.bonedle.ui.design.ProvideGlassBackdrop
 import app.bonedle.ui.design.RegionSwatch
 import app.bonedle.ui.design.RuleChip
 import app.bonedle.ui.design.RuleChipState
-import app.bonedle.ui.design.SectionHeader
 import app.bonedle.ui.design.SegmentedControl
 import app.bonedle.ui.design.SegmentedStyle
 import app.bonedle.ui.design.drawDomino
@@ -462,8 +460,8 @@ fun MotionSection() {
                     .graphicsLayer {
                         scaleX = scale.value * pulse.value
                         scaleY = scale.value * pulse.value
-                    }
-                    .offset(x = shake.value.dp),
+                        translationX = shake.value.dp.toPx()
+                    },
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {

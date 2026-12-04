@@ -6,7 +6,6 @@ import androidx.compose.ui.test.onRoot
 import app.bonedle.data.db.GameResultEntity
 import app.bonedle.data.db.SavedGameEntity
 import app.bonedle.data.db.StreakFreezeEntity
-import app.bonedle.data.game.BoardStatus
 import app.bonedle.data.game.GameId
 import app.bonedle.data.game.GameResult
 import app.bonedle.data.game.Progress

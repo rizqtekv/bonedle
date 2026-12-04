@@ -10,16 +10,16 @@ import app.bonedle.engine.model.Difficulty
 import app.bonedle.engine.model.Puzzle
 import app.bonedle.engine.tutorial.TutorialBoards
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.security.SecureRandom
-import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** The bundled fallback bank (assets/bank), loaded lazily per difficulty. */
 @Singleton

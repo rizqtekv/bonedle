@@ -3,9 +3,9 @@ package app.bonedle.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import app.bonedle.ui.design.GlassSpec
+import kotlin.math.pow
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.pow
 
 /**
  * Spec 4.7 release blocker: every text/background pair the design system uses meets WCAG AA

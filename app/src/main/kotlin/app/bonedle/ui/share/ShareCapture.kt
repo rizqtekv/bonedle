@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import app.bonedle.BuildConfig
 import app.bonedle.engine.model.Puzzle
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** The exported share image, in pixels (spec 8.1). */
 const val SHARE_IMAGE_WIDTH = 1080

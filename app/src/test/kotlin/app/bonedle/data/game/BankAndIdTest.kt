@@ -4,10 +4,10 @@ import app.bonedle.engine.codec.PuzzleBank
 import app.bonedle.engine.codec.PuzzleCodec
 import app.bonedle.engine.generator.PuzzleGenerator
 import app.bonedle.engine.model.Difficulty
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.io.File
 
 class BankAndIdTest {
     /**

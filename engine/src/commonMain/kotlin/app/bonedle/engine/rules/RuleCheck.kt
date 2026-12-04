@@ -41,7 +41,11 @@ object RuleCheck {
             sum += v
             if (seen and (1 shl v) != 0) duplicate = true
             seen = seen or (1 shl v)
-            if (first == EMPTY) first = v else if (v != first) mixed = true
+            if (first == EMPTY) {
+                first = v
+            } else if (v != first) {
+                mixed = true
+            }
         }
         val complete = empty == 0
         val broken = when (rule.type) {

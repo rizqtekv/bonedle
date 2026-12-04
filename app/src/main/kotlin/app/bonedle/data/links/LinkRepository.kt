@@ -10,10 +10,10 @@ import app.bonedle.data.settings.GrowthPreferences
 import app.bonedle.domain.BoardLink
 import app.bonedle.domain.Challenge
 import app.bonedle.domain.Links
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** A board link waiting for navigation. [solved] boards open their result instead of the board. */
 data class PendingLink(val link: BoardLink, val solved: Boolean)

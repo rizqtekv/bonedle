@@ -98,7 +98,9 @@ object BoardSvg {
             val y = PAD + board.row(anchor) * CELL - CHIP_HEIGHT / 2
             sb.append("""<rect x="$x" y="$y" width="$chipWidth" height="$CHIP_HEIGHT" rx="${CHIP_HEIGHT / 2}" fill="${REGIONS[region.color]}"/>""")
             sb.append(
-                """<text x="${x + chipWidth / 2}" y="${y + CHIP_HEIGHT / 2}" fill="$ON_REGION" font-family="Sora, DM Sans, sans-serif" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="central">${escape(text)}</text>""",
+                """<text x="${x + chipWidth / 2}" y="${y + CHIP_HEIGHT / 2}" fill="$ON_REGION" """ +
+                    """font-family="Sora, DM Sans, sans-serif" font-size="15" font-weight="700" """ +
+                    """text-anchor="middle" dominant-baseline="central">${escape(text)}</text>""",
             )
         }
         sb.append("</svg>\n")

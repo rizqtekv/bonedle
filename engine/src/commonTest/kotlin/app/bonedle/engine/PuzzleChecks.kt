@@ -49,8 +49,11 @@ object PuzzleChecks {
         if (p.grade.hardest.level !in levelBand(d)) out += "grade ${p.grade} outside band ${levelBand(d)}"
 
         val exact = ExactSolver.solve(p.board, p.regions, p.tray, maxSolutions = 2)
-        if (!exact.isUnique) out += "not unique (count=${exact.solutionCount}, exhausted=${exact.exhausted})"
-        else if (exact.solutions.single() != p.solution) out += "exact solver found a different solution"
+        if (!exact.isUnique) {
+            out += "not unique (count=${exact.solutionCount}, exhausted=${exact.exhausted})"
+        } else if (exact.solutions.single() != p.solution) {
+            out += "exact solver found a different solution"
+        }
 
         out += humanSolveProblems(p)
         return out
@@ -87,8 +90,11 @@ object PuzzleChecks {
                 }
             }
         }
-        if (!k.isSolved) out += "human solver stuck after $steps steps"
-        else if (k.establishedPlacements() != p.solution) out += "human solve ended on a different solution"
+        if (!k.isSolved) {
+            out += "human solver stuck after $steps steps"
+        } else if (k.establishedPlacements() != p.solution) {
+            out += "human solve ended on a different solution"
+        }
         if (Technique.fromLevel(hardest) != p.grade.hardest || steps != p.grade.steps) {
             out += "grade does not reproduce: stored ${p.grade}, replay level $hardest in $steps steps"
         }

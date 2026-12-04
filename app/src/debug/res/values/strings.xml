@@ -45,7 +45,7 @@
     <string name="gallery_stats">Stats</string>
     <string name="gallery_archive">Archive</string>
     <string name="gallery_settings">Settings</string>
-    <string name="gallery_glass_note">Blurred on API 31+, 92 % surface below.</string>
+    <string name="gallery_glass_note" formatted="false">Blurred on API 31+, 92 % surface below.</string>
     <string name="gallery_pick_up">Pick up</string>
     <string name="gallery_shake">Shake</string>
     <string name="gallery_pulse">Pulse</string>

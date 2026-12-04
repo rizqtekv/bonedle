@@ -53,11 +53,11 @@ import app.bonedle.ui.format.formatDuration
 import app.bonedle.ui.theme.BonedleTheme
 import app.bonedle.ui.theme.Spacing
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 @HiltViewModel
 class StatsViewModel @Inject constructor(progress: ProgressRepository, clock: Clock) : ViewModel() {

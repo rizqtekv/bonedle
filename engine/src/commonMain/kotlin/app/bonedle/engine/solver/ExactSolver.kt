@@ -285,9 +285,11 @@ object ExactSolver {
                     }
                     Spec.ALL_DIFFERENT -> {
                         var fixed = 0
-                        for (c in cells) if (value[c] < 0 && Bits.isSingle(dom[c])) {
-                            if (fixed and dom[c] != 0) return false
-                            fixed = fixed or dom[c]
+                        for (c in cells) {
+                            if (value[c] < 0 && Bits.isSingle(dom[c])) {
+                                if (fixed and dom[c] != 0) return false
+                                fixed = fixed or dom[c]
+                            }
                         }
                         if (fixed != 0) {
                             for (c in cells) {
@@ -300,9 +302,11 @@ object ExactSolver {
                     else -> {
                         var min = rSum[r]
                         var max = rSum[r]
-                        for (c in cells) if (value[c] < 0) {
-                            min += Bits.lowest(dom[c])
-                            max += Bits.highest(dom[c])
+                        for (c in cells) {
+                            if (value[c] < 0) {
+                                min += Bits.lowest(dom[c])
+                                max += Bits.highest(dom[c])
+                            }
                         }
                         if (!Spec.sumFeasible(type, spec.rTarget[r], 0, min, max)) return false
                         val target = spec.rTarget[r]

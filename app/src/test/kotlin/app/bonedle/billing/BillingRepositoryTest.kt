@@ -1,12 +1,13 @@
 package app.bonedle.billing
 
 import android.app.Activity
-import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.bonedle.data.settings.EntitlementRepository
 import app.bonedle.testing.RecordingAnalytics
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -26,9 +27,6 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.annotation.Config
-import java.security.KeyPairGenerator
-import java.security.Signature
-import java.util.Base64
 
 /** Play as the tests want it to be. */
 private class FakePlayBilling : PlayBilling {

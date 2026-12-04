@@ -16,13 +16,13 @@ import app.bonedle.engine.daily.CalendarDate
 import app.bonedle.engine.daily.DailySchedule
 import app.bonedle.engine.model.Difficulty
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** One of today's daily rows. */
 @Immutable
