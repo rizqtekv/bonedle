@@ -21,8 +21,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/wrapper-validation@v4
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/wrapper-validation@v6
+      - uses: gradle/actions/setup-gradle@v6
       - name: Run 10k property test suite
         run: ./gradlew :engine:propertyTest --console=plain
       - name: Run generation performance budget suite
