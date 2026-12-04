@@ -1,0 +1,99 @@
+# Continuous integration gate for Bonedle: compilation/typecheck, lint, static analysis,
+# engine & app tests, Roborazzi screenshot checks, coverage thresholds, release assembly,
+# and dependency vulnerability auditing.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+  security-events: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Lint, Test & Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 17 (Kotlin compilation target)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up JDK 21 (Robolectric & Gradle runtime)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure Android SDK platforms and licenses
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
+          fi
+
+      - name: Typecheck and compile all Kotlin targets
+        run: ./gradlew :engine:compileKotlinJvm :engine:compileTestKotlinJvm :app:compileDebugKotlin :app:compileDebugUnitTestKotlin :app:compileReleaseKotlin --console=plain
+
+      - name: Run formatting, static analysis, and Android Lint
+        run: ./gradlew ktlintCheck detekt :app:lintDebug --console=plain
+
+      - name: Run engine and app tests with Roborazzi verification
+        run: ./gradlew :engine:jvmTest :app:testDebugUnitTest :app:verifyRoborazziDebug --console=plain
+
+      - name: Generate and verify Kover coverage thresholds
+        run: ./gradlew koverXmlReport koverVerify --console=plain
+
+      - name: Verify unsigned release APK and static site assembly
+        run: ./gradlew :app:assembleRelease assembleSite --console=plain
+
+      - name: Upload test, coverage, and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-reports
+          if-no-files-found: ignore
+          path: |
+            build/reports/kover/report.xml
+            engine/build/reports/
+            app/build/reports/
+            app/build/outputs/roborazzi/
+
+  dependency-review:
+    name: Pull Request Dependency Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/dependency-review-action@v5
+
+  osv-scan-pr:
+    name: OSV Vulnerability Scan (PR)
+    if: github.event_name == 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2
+
+  osv-scan-push:
+    name: OSV Vulnerability Scan
+    if: github.event_name != 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2
