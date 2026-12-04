@@ -10,6 +10,50 @@ plugins {
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room) apply false
     alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.detekt) apply false
+    alias(libs.plugins.kover)
+}
+
+dependencies {
+    kover(project(":engine"))
+    kover(project(":app"))
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*ComposableSingletons*",
+                    "*_Impl*",
+                    "*_Factory*",
+                    "*_MembersInjector*",
+                    "*Hilt_*",
+                    "*\$\$serializer",
+                    "*.BuildConfig",
+                    "*.R",
+                    "*.R$*",
+                )
+                packages(
+                    "dagger.hilt.internal.*",
+                    "hilt_aggregated_deps",
+                    "app.bonedle.gallery",
+                )
+            }
+        }
+        verify {
+            rule("Minimum combined line coverage") {
+                minBound(75)
+            }
+        }
+    }
+}
+
+allprojects {
+    dependencyLocking {
+        lockAllConfigurations()
+    }
 }
 
 // The website for GitHub Pages (web/README.md): web/public with the site's base path filled in

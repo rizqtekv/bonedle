@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- targetSdk is pinned to Google Play's required submission level in gradle/libs.versions.toml. -->
+    <issue id="OldTargetApi" severity="ignore" />
+    <!-- Timber debug tree logs are intentionally routed through BonedleLogging. -->
+    <issue id="LogNotTimber" severity="warning" />
+    <!-- Unused test/screenshot resources or Gradle version catalog updates are handled by Dependabot. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+</lint>

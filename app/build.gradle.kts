@@ -3,8 +3,13 @@ import java.net.URI
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
-/** A `-Pbonedle.<name>=` build property, or [default]. */
-fun buildProperty(name: String, default: String = ""): String = providers.gradleProperty("bonedle.$name").getOrElse(default)
+/** A `-Pbonedle.<name>=` build property, or matching `BONEDLE_*` env var, or [default]. */
+fun buildProperty(name: String, default: String = ""): String {
+    val envKey = "BONEDLE_" + name.replace(Regex("([a-z])([A-Z])"), "$1_$2").replace('.', '_').uppercase()
+    return providers.gradleProperty("bonedle.$name")
+        .orElse(providers.environmentVariable(envKey))
+        .getOrElse(default)
+}
 
 /** The app's Play Store package name. Never change it after the first upload. */
 val PLAY_PACKAGE = "com.rizqtek.bonedle"
@@ -46,6 +51,53 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
+}
+
+ktlint {
+    android.set(true)
+    outputToConsole.set(true)
+    filter {
+        exclude("**/generated/**")
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
+    source.setFrom(
+        "src/main/kotlin",
+        "src/debug/kotlin",
+        "src/test/kotlin",
+        "src/testDebug/kotlin",
+    )
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*ComposableSingletons*",
+                    "*_Impl*",
+                    "*_Factory*",
+                    "*_MembersInjector*",
+                    "*Hilt_*",
+                    "*\$\$serializer",
+                    "*.BuildConfig",
+                    "*.R",
+                    "*.R$*",
+                )
+                packages(
+                    "dagger.hilt.internal.*",
+                    "hilt_aggregated_deps",
+                    "app.bonedle.gallery",
+                )
+            }
+        }
+    }
 }
 
 android {
@@ -141,6 +193,13 @@ android {
                 it.maxHeapSize = "3g"
             }
         }
+    }
+
+    lint {
+        lintConfig = file("lint.xml")
+        abortOnError = true
+        warningsAsErrors = true
+        checkReleaseBuilds = true
     }
 }
 
@@ -241,6 +300,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.timber)
     implementation(libs.play.review)
     implementation(libs.installreferrer)
     implementation(libs.play.services.ads)

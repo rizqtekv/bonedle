@@ -1,0 +1,83 @@
+# Detekt 2.x static analysis configuration for Bonedle (:engine KMP + :app Compose).
+complexity:
+  ComplexCondition:
+    active: false
+  CyclomaticComplexMethod:
+    allowedComplexity: 50
+  LargeClass:
+    allowedLines: 1000
+  LongMethod:
+    allowedLines: 120
+  LongParameterList:
+    allowedFunctionParameters: 12
+    allowedConstructorParameters: 14
+    ignoreDefaultParameters: true
+    ignoreAnnotatedParameter:
+      - Composable
+  NestedBlockDepth:
+    allowedDepth: 6
+  TooManyFunctions:
+    allowedFunctionsPerFile: 40
+    allowedFunctionsPerClass: 30
+    allowedFunctionsPerInterface: 20
+    allowedFunctionsPerObject: 30
+    ignorePrivate: true
+
+coroutines:
+  active: true
+  GlobalCoroutineUsage:
+    active: true
+  RedundantSuspendModifier:
+    active: true
+
+exceptions:
+  SwallowedException:
+    active: true
+    ignoredExceptionTypes:
+      - InterruptedException
+      - NumberFormatException
+  TooGenericExceptionCaught:
+    active: false
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - Composable
+  MatchingDeclarationName:
+    active: false
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][_A-Za-z0-9]*'
+    propertyPattern: '[A-Za-z][_A-Za-z0-9]*'
+
+performance:
+  SpreadOperator:
+    active: false
+
+potential-bugs:
+  UnsafeCallOnNullableType:
+    active: true
+  UnreachableCode:
+    active: true
+
+style:
+  LoopWithTooManyJumpStatements:
+    active: false
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: true
+    maxLineLength: 220
+    excludeCommentStatements: true
+  ReturnCount:
+    active: false
+  ThrowsCount:
+    active: false
+  UnusedPrivateFunction:
+    active: true
+    ignoreAnnotated:
+      - Preview
+  UnusedPrivateProperty:
+    active: true
+  UnusedPrivateClass:
+    active: true
