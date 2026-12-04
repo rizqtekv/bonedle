@@ -5,14 +5,18 @@ import app.bonedle.data.db.GameDao
 import app.bonedle.data.db.GameResultEntity
 import app.bonedle.data.db.SavedGameEntity
 import app.bonedle.di.IoDispatcher
+import app.bonedle.diagnostics.ErrorReporter
+import app.bonedle.diagnostics.NoOpErrorReporter
+import app.bonedle.domain.InputValidator
 import app.bonedle.engine.codec.PuzzleCodec
 import app.bonedle.engine.game.Game
 import app.bonedle.engine.game.GameCodec
 import app.bonedle.engine.model.Puzzle
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 /** An unfinished board as saved. */
 data class SavedGame(
@@ -45,10 +49,19 @@ class GameRepository @Inject constructor(
     private val dao: GameDao,
     private val clock: Clock,
     @IoDispatcher private val io: CoroutineDispatcher,
+    private val errorReporter: ErrorReporter,
 ) {
+    constructor(dao: GameDao, clock: Clock, io: CoroutineDispatcher) : this(dao, clock, io, NoOpErrorReporter)
+
     /** The save for [id], or null. A save that no longer decodes is dropped. */
     suspend fun load(id: GameId): SavedGame? = withContext(io) {
         val e = dao.save(id.key) ?: return@withContext null
+        if (!InputValidator.validateSavedGamePayload(e.puzzle, e.board)) {
+            Timber.w("Dropping invalid saved game payload for %s", id.key)
+            errorReporter.logBreadcrumb("drop_invalid_save", mapOf("game_key" to id.key))
+            dao.deleteSave(id.key)
+            return@withContext null
+        }
         val restored = runCatching {
             val puzzle = PuzzleCodec.decodeFromString(e.puzzle)
             SavedGame(
@@ -61,6 +74,9 @@ class GameRepository @Inject constructor(
                 startedAt = e.startedAt,
                 extraHints = e.extraHints,
             )
+        }.onFailure { err ->
+            Timber.e(err, "Failed to decode saved game %s", id.key)
+            errorReporter.recordException(err, "GameRepository.load", mapOf("game_key" to id.key))
         }.getOrNull()
         if (restored == null) dao.deleteSave(id.key)
         restored

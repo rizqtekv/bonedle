@@ -22,20 +22,23 @@ import app.bonedle.data.settings.Settings
 import app.bonedle.data.settings.SettingsRepository
 import app.bonedle.domain.Challenge
 import app.bonedle.domain.HeadToHead
+import app.bonedle.domain.InputValidator
 import app.bonedle.domain.Outcome
 import app.bonedle.domain.ReminderOffer
 import app.bonedle.domain.ReviewPolicy
+import app.bonedle.domain.ValidationResult
 import app.bonedle.engine.model.Puzzle
 import app.bonedle.navigation.SolvedRoute
 import app.bonedle.notifications.ReminderController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import timber.log.Timber
 
 @Immutable
 data class SolvedUiState(
@@ -79,7 +82,14 @@ class SolvedViewModel @Inject constructor(
     private val clock: Clock,
 ) : ViewModel() {
     private val route: SolvedRoute = savedState.toRoute()
-    private val _state = MutableStateFlow(SolvedUiState(id = GameId.parse(route.gameKey)))
+    private val validatedId: GameId? = when (val v = InputValidator.validateSolvedArgs(route.gameKey)) {
+        is ValidationResult.Valid -> v.value
+        is ValidationResult.Invalid -> {
+            Timber.w("Invalid SolvedRoute gameKey: reason=%s", v.reason)
+            null
+        }
+    }
+    private val _state = MutableStateFlow(SolvedUiState(id = validatedId))
     val state: StateFlow<SolvedUiState> = _state.asStateFlow()
 
     init {

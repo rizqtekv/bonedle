@@ -17,16 +17,19 @@ import app.bonedle.data.settings.GrowthPreferences
 import app.bonedle.data.settings.SettingsRepository
 import app.bonedle.di.ApplicationScope
 import app.bonedle.di.DefaultDispatcher
+import app.bonedle.diagnostics.ErrorReporter
+import app.bonedle.diagnostics.NoOpErrorReporter
+import app.bonedle.domain.InputValidator
 import app.bonedle.domain.Links
+import app.bonedle.domain.ValidationResult
 import app.bonedle.engine.game.Game
 import app.bonedle.engine.game.Hint
 import app.bonedle.engine.game.HintEngine
 import app.bonedle.engine.game.MoveResult
-import app.bonedle.engine.model.Difficulty
 import app.bonedle.engine.model.Direction
-import app.bonedle.engine.model.Placement
 import app.bonedle.engine.rules.RegionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -41,7 +44,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * Play screen logic. Rules live in the engine's [Game]; this class sequences intents, keeps
@@ -60,9 +63,29 @@ class PlayViewModel @Inject constructor(
     @ApplicationScope private val appScope: CoroutineScope,
     private val analytics: Analytics,
     private val growth: GrowthPreferences,
+    private val errorReporter: ErrorReporter,
 ) : ViewModel() {
+    constructor(
+        savedState: SavedStateHandle,
+        puzzles: PuzzleRepository,
+        games: GameRepository,
+        settings: SettingsRepository,
+        entitlements: EntitlementRepository,
+        clock: Clock,
+        compute: CoroutineDispatcher,
+        appScope: CoroutineScope,
+        analytics: Analytics,
+        growth: GrowthPreferences,
+    ) : this(
+        savedState, puzzles, games, settings, entitlements, clock, compute, appScope, analytics, growth, NoOpErrorReporter,
+    )
+
     private val route: PlayRoute = savedState.toRoute()
-    private val source = GameSource.fromCode(route.source)
+    private val validatedRoute: ValidationResult<app.bonedle.domain.ValidatedPlayArgs> =
+        InputValidator.validatePlayArgs(route.gameKey, route.difficulty, route.source)
+    private val source = GameSource.fromCode(
+        (validatedRoute as? ValidationResult.Valid)?.value?.sourceCode ?: GameSource.HOME.code,
+    )
 
     private val _state = MutableStateFlow(PlayUiState())
     val state: StateFlow<PlayUiState> = _state.asStateFlow()
@@ -162,7 +185,16 @@ class PlayViewModel @Inject constructor(
     private fun load() {
         _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
-            val loaded = runCatching { resolve() }.getOrNull()
+            val loaded = runCatching { resolve() }
+                .onFailure { err ->
+                    Timber.e(err, "Failed to load puzzle route=%s", route.gameKey ?: route.difficulty)
+                    errorReporter.recordException(
+                        err,
+                        "PlayViewModel.load",
+                        mapOf("difficulty" to route.difficulty, "source" to source.code),
+                    )
+                }
+                .getOrNull()
             if (loaded == null) {
                 _state.update { it.copy(loading = false, failed = true) }
                 return@launch
@@ -188,9 +220,13 @@ class PlayViewModel @Inject constructor(
     private data class Loaded(val id: GameId, val game: Game, val completion: Completion?)
 
     private suspend fun resolve(): Loaded {
-        val key = savedState.get<String>(KEY_RESOLVED) ?: route.gameKey
+        val args = when (val v = validatedRoute) {
+            is ValidationResult.Valid -> v.value
+            is ValidationResult.Invalid -> throw IllegalArgumentException("invalid play args: ${v.reason}")
+        }
+        val key = savedState.get<String>(KEY_RESOLVED) ?: args.gameId?.key
         if (key == null) {
-            val difficulty = Difficulty.fromCode(route.difficulty) ?: Difficulty.EASY
+            val difficulty = args.difficulty
             val (id, puzzle) = puzzles.newUnlimited(difficulty)
             startedAt = clock.nowMillis()
             startedNow = true

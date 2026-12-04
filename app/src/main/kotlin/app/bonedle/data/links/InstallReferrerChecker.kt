@@ -4,16 +4,19 @@ import android.content.Context
 import app.bonedle.analytics.Analytics
 import app.bonedle.analytics.Events
 import app.bonedle.data.settings.GrowthPreferences
-import app.bonedle.domain.Links
-import app.bonedle.domain.Referrer
+import app.bonedle.diagnostics.ErrorReporter
+import app.bonedle.diagnostics.NoOpErrorReporter
+import app.bonedle.domain.InputValidator
+import app.bonedle.domain.ValidationResult
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import timber.log.Timber
 
 /**
  * Reads the Play install referrer once per install. When the install came from a challenge
@@ -26,7 +29,15 @@ class InstallReferrerChecker @Inject constructor(
     private val growth: GrowthPreferences,
     private val links: LinkRepository,
     private val analytics: Analytics,
+    private val errorReporter: ErrorReporter,
 ) {
+    constructor(
+        context: Context,
+        growth: GrowthPreferences,
+        links: LinkRepository,
+        analytics: Analytics,
+    ) : this(context, growth, links, analytics, NoOpErrorReporter)
+
     private sealed interface Read {
         data class Done(val referrer: String?) : Read
 
@@ -36,11 +47,20 @@ class InstallReferrerChecker @Inject constructor(
 
     suspend fun checkOnce() {
         if (growth.referrerChecked()) return
-        val read = withTimeoutOrNull(TIMEOUT_MS) { read() } ?: Read.Retry
+        val read = withTimeoutOrNull(TIMEOUT_MS) { read() } ?: run {
+            Timber.w("Install referrer check timed out after %dms", TIMEOUT_MS)
+            Read.Retry
+        }
         if (read !is Read.Done) return
         growth.setReferrerChecked()
-        val path = read.referrer?.let(Referrer::boardPath) ?: return
-        val link = Links.parsePath(path) ?: return
+        val raw = read.referrer ?: return
+        val link = when (val validated = InputValidator.validateInstallReferrer(raw)) {
+            is ValidationResult.Valid -> validated.value
+            is ValidationResult.Invalid -> {
+                Timber.d("Ignoring install referrer: reason=%s", validated.reason)
+                return
+            }
+        }
         analytics.setUserProperty(Events.USER_REFERRED, "true")
         analytics.log(Events.referredInstall(link.boardId))
         growth.setReferredBoard(link.boardId)
@@ -75,7 +95,13 @@ class InstallReferrerChecker @Inject constructor(
                 },
             )
         }
-        if (started.isFailure) finish(Read.Retry)
+        if (started.isFailure) {
+            started.exceptionOrNull()?.let { err ->
+                Timber.w(err, "Failed to start InstallReferrerClient connection")
+                errorReporter.recordException(err, "InstallReferrerChecker.startConnection")
+            }
+            finish(Read.Retry)
+        }
     }
 
     private companion object {

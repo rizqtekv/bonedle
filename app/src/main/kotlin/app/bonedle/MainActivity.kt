@@ -28,15 +28,17 @@ import app.bonedle.data.links.LinkRepository
 import app.bonedle.data.links.PendingLink
 import app.bonedle.data.settings.Settings
 import app.bonedle.data.settings.SettingsRepository
-import app.bonedle.domain.Links
+import app.bonedle.domain.InputValidator
+import app.bonedle.domain.ValidationResult
 import app.bonedle.navigation.BonedleNavHost
 import app.bonedle.ui.sound.LocalSoundEffects
 import app.bonedle.ui.sound.SoundEffects
 import app.bonedle.ui.theme.BonedleTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
+import timber.log.Timber
 
 /**
  * The single activity; everything else is Compose navigation. It also receives challenge links
@@ -116,10 +118,12 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
     }
 
-    /** A board link opens that board; any other link just opens the app. */
+    /** A board link opens that board; any other link is logged and ignored. */
     private fun handleLink(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
-        val link = intent.dataString?.let(Links::parse) ?: return
-        lifecycleScope.launch { links.accept(link, installed = true) }
+        when (val result = InputValidator.validateAppLinkUri(intent.dataString)) {
+            is ValidationResult.Valid -> lifecycleScope.launch { links.accept(result.value, installed = true) }
+            is ValidationResult.Invalid -> Timber.w("Ignored external VIEW intent: reason=%s", result.reason)
+        }
     }
 }
