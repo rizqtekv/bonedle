@@ -1,7 +1,7 @@
 [versions]
 agp = "9.4.1"
 kotlin = "2.4.20"
-ksp = "2.3.12"
+ksp = "2.3.15"
 hilt = "2.60.1"
 
 # Android SDK levels. targetSdk is the level Google Play requires for new apps at submission time.
